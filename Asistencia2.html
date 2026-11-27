@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Checador 2027</title>
+<style>
+:root{--bg:#f3f4f6;--c:#fff;--t:#111827;--m:#6b7280;--a:#1d4ed8;--b:#d1d5db}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0f19;--c:#161c2a;--t:#f3f4f6;--m:#9ca3af;--a:#3b82f6;--b:#374151}}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:80px}
+header,main{max-width:520px;margin:auto;padding:12px 16px}h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 8px}
+.card{background:var(--c);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--m);margin-top:8px}
+input,select,textarea,button{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--b);background:var(--c);color:var(--t);margin-top:4px}
+input[type=checkbox]{width:auto;margin-right:8px}
+button{background:var(--a);color:#fff;border:0;font-weight:600}button.s{background:transparent;color:var(--t);border:1px solid var(--b)}button:disabled{opacity:.4}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--m);border-radius:0;margin:0;font-size:13px}nav button.on{color:var(--a)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}.V{background:#16a34a}.A{background:#eab308}.R{background:#dc2626}
+.row{border-top:1px solid var(--b);padding:8px 0;font-size:14px;overflow-wrap:anywhere}.m{color:var(--m);font-size:13px}
+#reloj{font-size:40px;font-weight:700;text-align:center}iframe{width:100%;height:220px;border:0;border-radius:10px;margin-top:8px}a{color:var(--a)}
+#toast{position:fixed;left:16px;right:16px;bottom:78px;max-width:488px;margin:auto;padding:14px;border-radius:12px;background:#111827;color:#fff;border:1px solid #6b7280;z-index:9}
+section{display:none}section.on{display:block}
+</style>
+</head>
+<body>
+<header><h1>Checador 2027</h1><div class="m">Prototipo · registro electrónico de jornada</div></header>
+<main>
+<div class="card" id="diag" hidden></div>
+<section id="checar" class="on">
+ <div class="card"><div id="reloj"></div>
+  <label>Empleado<select id="emp"></select></label>
+  <label>Método<select id="metodo"><option value="pin">PIN</option><option value="bio">Huella / Face ID del celular</option><option value="foto">PIN + foto de evidencia</option></select></label>
+  <label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label>
+  <label id="lfoto" hidden>Foto (se abre la cámara)<input type="file" id="selfie" accept="image/*" capture="user"></label>
+  <label><input type="checkbox" id="consent">Acepto el aviso de privacidad (ubicación, foto y datos de jornada)</label>
+ </div>
+ <div class="card"><p class="m" id="falta"></p><p class="m" id="horario"></p><h2 id="sig"></h2><button id="marcar">Registrar</button><button class="s" id="sincom" hidden>Registrar salida sin comida</button><p id="msg" class="m" role="status"></p>
+  <label>PIN de supervisor (solo para activar biometría)<input type="password" inputmode="numeric" id="bpin"></label><button class="s" id="enrolar">Activar huella / Face ID en este celular</button></div>
+ <div class="card"><h2>Mi ubicación</h2><button class="s" id="vermapa">Actualizar mi ubicación</button><div id="mapa"></div></div>
+ <div class="card"><h2>Mis marcajes de hoy</h2><div id="hoy"></div></div>
+</section>
+
+<section id="inc">
+ <div class="card"><h2>Nueva incidencia</h2>
+  <label>Empleado<select id="iemp"></select></label>
+  <label>Tipo<select id="itipo"></select></label>
+  <label>Fecha<input type="date" id="ifecha"></label>
+  <label>Comentario / folio<textarea id="inota"></textarea></label>
+  <label>PIN de supervisor<input type="password" inputmode="numeric" id="ipin"></label>
+  <button id="iadd">Guardar incidencia</button></div>
+ <div class="card"><h2>Semáforo</h2><div class="m"><span class="dot V"></span>Justificada <span class="dot A"></span>Revisar <span class="dot R"></span>Incumplimiento</div><div id="ilist"></div></div>
+</section>
+
+<section id="nom">
+ <div class="card"><h2>Semana (lunes a domingo)</h2>
+  <label>Cualquier día de la semana<input type="date" id="sem"></label><div id="resumen"></div></div>
+ <div class="card"><h2>Enviar a nómina</h2>
+  <button id="micro">Archivo de asistencia para Microsip</button><button class="s" id="csv">Descargar prenómina CSV</button>
+  <button class="s" id="bit">Descargar bitácora de marcajes</button>
+  <button class="s" id="api">Enviar a API de nómina</button><p id="nmsg" class="m"></p></div>
+</section>
+
+<section id="adm">
+ <div class="card" id="lock"><label>PIN de supervisor<input type="password" inputmode="numeric" id="apin"></label><button id="abrir">Abrir ajustes</button><p class="m">Demo: supervisor 9999, empleado 1234. Cámbialos.</p></div>
+ <div id="panel" hidden>
+  <div class="card"><h2>Centro de trabajo</h2>
+   <label>Pega un enlace de Google Maps o "latitud, longitud"<input id="glink"></label><div id="amapa"></div>
+   <label>Latitud<input id="lat" inputmode="decimal"></label><label>Longitud<input id="lon" inputmode="decimal"></label>
+   <button class="s" id="aqui">Usar mi ubicación actual</button>
+   <label>Radio permitido (metros)<input id="radio" type="number" min="10"></label>
+   <label>Precisión GPS mínima aceptada (metros)<input id="prec" type="number" min="5"></label></div>
+  <div class="card"><h2>Reglas</h2>
+   <label>Inicio de jornada<input id="hent" type="time"></label><label>Salida a comer<input id="hscom" type="time"></label><label>Regreso de comida<input id="hrcom" type="time"></label><label>Fin de jornada<input id="hsal" type="time"></label>
+   <label>Jornada<select id="tipoj"><option value="8">Diurna (8 h)</option><option value="7.5">Mixta (7.5 h)</option><option value="7">Nocturna (7 h)</option></select></label>
+   <label>Tolerancia (min)<input id="tol" type="number"></label>
+   <label>Retardo grave a partir de (min)<input id="grave" type="number"></label>
+      <label><input type="checkbox" id="computa">La comida cuenta como jornada (no puede salir del centro)</label>
+   <label>URL de API de nómina (https)<input id="url" type="url"></label>
+   <label>Nuevo PIN supervisor (opcional)<input id="npin" type="password" inputmode="numeric"></label>
+   <button id="guardar">Guardar ajustes</button></div>
+  <div class="card"><h2>Nube (Google Sheets)</h2>
+   <label>URL de la aplicación web<input id="nube" type="url"></label><label>Clave de envío<input id="clave"></label>
+   <button id="gnube">Guardar y sincronizar</button>
+   <label>Clave de administrador (no se guarda)<input id="akey" type="password"></label>
+   <button class="s" id="traer">Traer registros de todos los celulares</button><p class="m" id="smsg"></p></div>
+  <div class="card"><h2>Respaldo en archivo</h2>
+   <button id="resp">Descargar respaldo completo</button><button class="s" id="conf">Descargar configuración para celulares</button>
+   <label>Restaurar o cargar archivo<input type="file" id="imp" accept=".json,application/json"></label></div>
+  <div class="card"><h2>Empleados</h2><div id="elista"></div></div>
+  <div class="card"><h2 id="etit">Alta de empleado</h2>
+   <label>Número<input id="enum"></label><label>Nombre<input id="enom"></label><label>PIN (4 a 8 dígitos; al editar, vacío = no cambia)<input id="epin" type="password" inputmode="numeric"></label>
+   <p class="m">Horario propio (opcional): llena las cuatro horas o déjalas vacías para usar el general. Al editar, vacías = general.</p>
+   <label>Inicio de jornada<input id="e_hent" type="time"></label><label>Salida a comer<input id="e_hscom" type="time"></label><label>Regreso de comida<input id="e_hrcom" type="time"></label><label>Fin de jornada<input id="e_hsal" type="time"></label>
+   <button id="ealta">Guardar empleado</button><button class="s" id="ecancel">Limpiar / cancelar edición</button><p id="amsg" class="m"></p></div>
+ </div>
+</section>
+</main>
+<div id="toast" role="alert" hidden></div>
+<nav><button data-t="checar" class="on">Checar</button><button data-t="inc">Incidencias</button><button data-t="nom">Nómina</button><button data-t="adm">Ajustes</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+const PASOS=[['entrada','Entrada'],['sal_comida','Salida a comer'],['reg_comida','Regreso de comida'],['salida','Salida']];
+const TIPOS={'Vacaciones':'V','Permiso con goce':'V','Comisión fuera de oficina':'V','Incapacidad IMSS':'A','Permiso sin goce':'A','Olvido de marcaje':'A','Falta justificada':'A','Falta injustificada':'R','Abandono de labores':'R'};
+/* Transitorios del decreto DOF 01-05-2026: [jornada semanal, tope extra art. 66] */
+const topes=a=>a<=2026?[48,9]:a===2027?[46,9]:a===2028?[44,10]:a===2029?[42,11]:[40,12];
+let tt;function aviso(t){const x=$('toast');x.textContent=t;x.hidden=false;clearTimeout(tt);tt=setTimeout(()=>x.hidden=true,6000)}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dia=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const hora=d=>new Date(d).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+let db;
+try{db=JSON.parse(localStorage.getItem('chk27'))}catch(e){}
+const guarda=()=>{try{localStorage.setItem('chk27',JSON.stringify(db));return true}catch(e){aviso('No se pudo guardar: almacenamiento lleno o bloqueado');return false}};
+
+const HORAS=['hent','hscom','hrcom','hsal'];
+const aMin=h=>{const[a,b]=h.split(':');return a*60+ +b};
+/* minutos desde el inicio de jornada; admite turnos que cruzan medianoche */
+const desde=(ini,h)=>(aMin(h)-aMin(ini)+1440)%1440;
+function cfgDe(e){const c={hscom:'14:00',hrcom:'15:00',...db.cfg,...e?.horario};c.comida=(aMin(c.hrcom)-aMin(c.hscom)+1440)%1440;return c}
+function revisa(h){if(HORAS.some(k=>!h[k]))return 'Llena las cuatro horas';
+ const[a,b,c]=['hscom','hrcom','hsal'].map(k=>desde(h.hent,h[k]));
+ if(!(a>0&&b>a&&c>b))return 'Las horas deben ir en orden: inicio, salida a comer, regreso y fin';
+ if(b-a<30)return 'La comida debe durar al menos 30 minutos'}
+
+/* Cálculo semanal */
+function calcula(marcas,cfg,lunes){
+ const dias={};let ord=0,extraDia=0,diasExtra=0,trab=0;const alertas=[];
+ for(let i=0;i<7;i++){const d=new Date(lunes);d.setDate(d.getDate()+i);const k=dia(d);
+  const m={};marcas.filter(x=>x.jornada===k).forEach(x=>m[x.tipo]=new Date(x.ts));
+  if(!m.entrada)continue;
+  if(!m.salida){alertas.push([k,'A','Jornada sin salida registrada']);continue}
+  let h=(m.salida-m.entrada)/36e5,com=0;
+  if(m.sal_comida&&m.reg_comida){com=(m.reg_comida-m.sal_comida)/6e4;if(!cfg.computa)h-=com/60;
+   if(com<30)alertas.push([k,'R','Descanso menor a 30 minutos']);else if(com>cfg.comida+cfg.tol)alertas.push([k,'A','Comida excedida ('+Math.round(com)+' min)'])}
+  else alertas.push([k,'A','Comida sin registrar']);
+  const ex=Math.max(0,h-cfg.jornada);
+  if(ex>0.01){diasExtra++;if(ex>4)alertas.push([k,'R','Más de 4 h extra en un día'])}
+  if(h>12)alertas.push([k,'R','Jornada total mayor a 12 h']);
+  dias[k]=h;trab+=h;extraDia+=ex;ord+=h-ex}
+ const [maxOrd,maxEx]=topes(new Date(lunes).getFullYear());
+ const extra=extraDia+Math.max(0,ord-maxOrd);
+ const dobles=Math.min(extra,maxEx),triples=Math.min(Math.max(0,extra-maxEx),4),fuera=Math.max(0,extra-maxEx-4);
+ if(diasExtra>4)alertas.push(['semana','R','Tiempo extra en más de 4 días']);
+ if(fuera>0.01)alertas.push(['semana','R','Excede tope legal por '+fuera.toFixed(2)+' h (revisar pago)']);
+ if(Object.keys(dias).length===7)alertas.push(['semana','R','Sin día de descanso']);
+ return{trab,ordinarias:Math.min(ord,maxOrd),dobles,triples,fuera,maxOrd,maxEx,alertas}}
+
+const metros=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
+const pide=op=>new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok(p.coords),no,op));
+async function gps(){
+ if(!navigator.geolocation)throw Error('Este navegador no tiene geolocalización');
+ try{return await pide({enableHighAccuracy:true,timeout:15000,maximumAge:0})}
+ catch(x){
+  if(x.code===1)throw Error('Permiso de ubicación bloqueado. Actívalo para este sitio en los ajustes del navegador y del celular.');
+  try{return await pide({enableHighAccuracy:false,timeout:15000,maximumAge:30000})}
+  catch(y){throw Error('El celular no entregó la ubicación. Enciende el GPS e intenta de nuevo.')}}}
+
+/* Jornada abierta: admite turnos que cruzan medianoche (hasta 18 h) */
+function estado(id){const m=db.marcas.filter(x=>x.emp===id),u=m[m.length-1],hoy=dia(Date.now());
+ if(u&&u.tipo!=='salida'&&Date.now()-new Date(m.find(x=>x.jornada===u.jornada&&x.tipo==='entrada').ts)<18*36e5)
+  return{jornada:u.jornada,sig:PASOS[PASOS.findIndex(p=>p[0]===u.tipo)+1]};
+ return{jornada:hoy,sig:m.some(x=>x.jornada===hoy&&x.tipo==='salida')?null:PASOS[0]}}
+
+const rnd=()=>crypto.getRandomValues(new Uint8Array(32));
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const empl=()=>db.emps.find(e=>e.id===$('emp').value);
+const pinOk=async(e,p)=>e.pin===await sha(e.id+':'+p);
+const supOk=async p=>db.sup===await sha('sup:'+p);
+
+async function verificaBio(e){
+ if(!e.cred)throw Error('Primero activa huella / Face ID para este empleado');
+ const r=await navigator.credentials.get({publicKey:{challenge:rnd(),allowCredentials:[{type:'public-key',id:ub64(e.cred)}],userVerification:'required',timeout:60000}});
+ if(!r)throw Error('Biometría no verificada')}
+
+async function foto(){
+ const f=$('selfie').files[0];if(!f)throw Error('Primero toma la foto');
+ if(Date.now()-f.lastModified>3e5)throw Error('La foto no es reciente. Tómala de nuevo.');
+ const u=URL.createObjectURL(f),i=new Image();
+ try{i.src=u;await i.decode()}catch(e){throw Error('No se pudo leer la foto')}
+ const c=document.createElement('canvas');c.width=200;c.height=Math.round(200*i.height/i.width);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);return c.toDataURL('image/jpeg',.6)}
+
+function incid(emp,fecha,tipo,color,nota){db.incs.push({id:crypto.randomUUID(),emp,fecha,tipo,color,nota,creada:new Date().toISOString()})}
+
+async function marcar(directa){
+ const b=$('marcar'),msg=$('msg');b.disabled=$('sincom').disabled=true;msg.textContent='Verificando…';
+ try{
+  const e=empl(),met=$('metodo').value;
+  if(!$('consent').checked)throw Error('Marca la casilla del aviso de privacidad');
+  if(met==='bio')await verificaBio(e);else if(!await pinOk(e,$('pin').value))throw Error('PIN incorrecto');
+  const c=cfgDe(e);if(c.lat===null)throw Error('El supervisor debe configurar la ubicación en Ajustes');
+  const p=await gps(),dist=metros(c.lat,c.lon,p.latitude,p.longitude);
+  if(p.accuracy>c.prec)throw Error('GPS impreciso (±'+Math.round(p.accuracy)+' m). Intenta en un área abierta.');
+  if(dist>c.radio){incid(e.id,dia(Date.now()),'Intento fuera de geocerca','R',Math.round(dist)+' m del centro');guarda();throw Error('Estás a '+Math.round(dist)+' m. Máximo permitido: '+c.radio+' m')}
+  const img=met==='foto'?await foto():null;
+  const st=estado(e.id);if(!st.sig)throw Error('La jornada de hoy ya está cerrada');
+  if(directa){if(st.sig[0]!=='sal_comida')throw Error('Ya inició la comida');st.sig=PASOS[3]}
+  const ahora=new Date(),prev=db.marcas.length?db.marcas[db.marcas.length-1].hash:'';
+  const m={emp:e.id,jornada:st.jornada,tipo:st.sig[0],ts:ahora.toISOString(),metodo:met,lat:+p.latitude.toFixed(6),lon:+p.longitude.toFixed(6),dist:Math.round(dist),prec:Math.round(p.accuracy),prev};
+  m.hash=await sha(JSON.stringify(m));if(img)m.foto=img;
+  db.marcas.push(m);e.consent??=m.ts;
+  const base=new Date(st.jornada+'T00:00');base.setHours(0,aMin(c.hent),0,0);
+  const dif=k=>(ahora-base)/6e4-desde(c.hent,c[k]);
+  const avisa=(tipo,min,color='A')=>{if(min>c.tol)incid(e.id,st.jornada,tipo,color,Math.round(min)+' min')};
+  if(m.tipo==='entrada'){const r=dif('hent');avisa(r>=c.grave?'Retardo grave':'Retardo',r,r>=c.grave?'R':'A')}
+  if(m.tipo==='sal_comida')avisa('Salida anticipada a comer',-dif('hscom'));
+  if(m.tipo==='reg_comida')avisa('Regreso tarde de comida',dif('hrcom'));
+  if(m.tipo==='salida')avisa('Salida anticipada',-dif('hsal'));
+  if(!guarda()){db.marcas.pop();throw Error('Marcaje NO guardado')}
+  msg.textContent='✅ '+st.sig[1]+' registrada '+hora(ahora);$('pin').value='';$('selfie').value='';sincroniza();
+ }catch(x){msg.textContent='⛔ '+x.message}
+ aviso(msg.textContent);b.disabled=$('sincom').disabled=false;pinta()}
+$('marcar').onclick=()=>marcar(false);
+let seguro=0;
+$('sincom').onclick=()=>{if(Date.now()-seguro<6000){seguro=0;marcar(true)}else{seguro=Date.now();aviso('Toca otra vez para cerrar la jornada sin comida')}};
+
+$('enrolar').onclick=async()=>{const msg=$('msg');try{
+ const e=empl();if(!await supOk($('bpin').value))throw Error('Escribe el PIN de supervisor');
+ if(!window.PublicKeyCredential||!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())throw Error('Este navegador no permite biometría. Usa Chrome o Safari, por https y con bloqueo de pantalla activo.');
+ const c=await navigator.credentials.create({publicKey:{challenge:rnd(),rp:{name:'Checador 2027'},user:{id:new TextEncoder().encode(e.id),name:e.id,displayName:e.nombre},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
+ e.cred=b64(c.rawId);guarda();$('bpin').value='';msg.textContent='✅ Biometría activada para '+e.nombre+'. Falta tocar Registrar para marcar.'}catch(x){msg.textContent='⛔ '+x.message}aviso(msg.textContent)};
+
+$('iadd').onclick=async()=>{if(!await supOk($('ipin').value))return aviso('PIN de supervisor incorrecto');
+ if(!$('ifecha').value)return aviso('Falta la fecha');
+ const t=$('itipo').value;incid($('iemp').value,$('ifecha').value,t,TIPOS[t],$('inota').value);guarda();$('inota').value='';$('ipin').value='';pinta();sincroniza()};
+
+function semana(){const d=new Date(($('sem').value||dia(Date.now()))+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);d.setHours(0,0,0,0);return d}
+function prenomina(){const l=semana(),f=new Date(l);f.setDate(f.getDate()+6);
+ return db.emps.filter(e=>!e.baja||db.marcas.some(m=>m.emp===e.id&&m.jornada>=dia(l)&&m.jornada<=dia(f))).map(e=>{const r=calcula(db.marcas.filter(m=>m.emp===e.id),cfgDe(e),l);
+  const inc=db.incs.filter(i=>i.emp===e.id&&i.fecha>=dia(l)&&i.fecha<=dia(f));
+  return{empleado:e.id,nombre:e.nombre,semana_inicio:dia(l),semana_fin:dia(f),horas_trabajadas:+r.trab.toFixed(2),ordinarias:+r.ordinarias.toFixed(2),extra_dobles:+r.dobles.toFixed(2),extra_triples:+r.triples.toFixed(2),fuera_de_tope:+r.fuera.toFixed(2),faltas_injustificadas:inc.filter(i=>i.tipo==='Falta injustificada').length,retardos:inc.filter(i=>i.tipo.startsWith('Retardo')).length,incidencias:inc.map(i=>i.fecha+' '+i.tipo).join(' | '),_r:r}})}
+const limpio=()=>prenomina().map(({_r,...x})=>x);
+function baja(nombre,filas){if(!filas.length)return aviso('Sin datos');const k=Object.keys(filas[0]);
+ const q=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s)&&isNaN(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[k.join(','),...filas.map(f=>k.map(c=>q(f[c])).join(','))].join('\r\n')],{type:'text/csv'}));a.download=nombre;a.click()}
+$('csv').onclick=()=>baja('prenomina_'+dia(semana())+'.csv',limpio());
+$('bit').onclick=()=>baja('bitacora.csv',db.marcas.map(({foto,...m})=>({...m,google_maps:gurl(m.lat,m.lon)})));
+$('api').onclick=async()=>{const m=$('nmsg');if(!/^https:/.test(db.cfg.url))return m.textContent='Configura una URL https en Ajustes';
+ try{const r=await fetch(db.cfg.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(limpio())});m.textContent=r.ok?'✅ Enviado':'⛔ Error '+r.status}catch(e){m.textContent='⛔ No se pudo conectar (revisa URL y CORS)'}};
+
+const CAMPOS=['lat','lon','radio','prec','hent','hscom','hrcom','hsal','tol','grave','url'];
+function llena(){const c=cfgDe();CAMPOS.forEach(k=>$(k).value=c[k]??'');$('tipoj').value=c.jornada;$('computa').checked=c.computa;$('nube').value=db.nube?.url||'';$('clave').value=db.nube?.clave||'';if(c.lat!==null)$('amapa').innerHTML=marco(c.lat,c.lon)}
+$('abrir').onclick=async()=>{if(!await supOk($('apin').value))return aviso('PIN incorrecto');$('apin').value='';$('lock').hidden=true;$('panel').hidden=false;llena()};
+function fija(a,b){db.cfg.lat=a;db.cfg.lon=b;$('lat').value=a;$('lon').value=b;$('amapa').innerHTML=marco(a,b);if(guarda())aviso('✅ Centro de trabajo guardado');pinta()}
+$('aqui').onclick=async()=>{aviso('Obteniendo ubicación…');try{const p=await gps();fija(+p.latitude.toFixed(6),+p.longitude.toFixed(6))}catch(e){aviso('⛔ '+e.message)}};
+$('guardar').onclick=async()=>{const c=db.cfg;
+ const mal=revisa(Object.fromEntries(HORAS.map(k=>[k,$(k).value])));if(mal)return aviso(mal);
+ ['lat','lon'].forEach(k=>c[k]=$(k).value===''?null:+$(k).value);['radio','prec','tol','grave'].forEach(k=>c[k]=+$(k).value);
+ [...HORAS,'url'].forEach(k=>c[k]=$(k).value);c.jornada=+$('tipoj').value;c.computa=$('computa').checked;
+ if($('npin').value){db.sup=await sha('sup:'+$('npin').value);$('npin').value=''}
+ guarda();$('amsg').textContent='Ajustes guardados';aviso('Ajustes guardados');pinta()};
+let editando=null;
+function limpia(){editando=null;['enum','enom','epin',...HORAS.map(k=>'e_'+k)].forEach(k=>$(k).value='');$('enum').readOnly=false;$('etit').textContent='Alta de empleado'}
+$('ecancel').onclick=limpia;
+$('ealta').onclick=async()=>{const id=$('enum').value.trim(),n=$('enom').value.trim(),p=$('epin').value;
+ let e=db.emps.find(x=>x.id===id);
+ if(e&&editando!==id)return aviso('Ese número ya existe. Usa "Editar" en la lista.');
+ if(!id||!n)return aviso('Completa número y nombre');
+ if((!e||p)&&!/^\d{4,8}$/.test(p))return aviso('El PIN debe tener de 4 a 8 dígitos');
+ const h=Object.fromEntries(HORAS.map(k=>[k,$('e_'+k).value])),propio=HORAS.some(k=>h[k]);
+ if(propio&&revisa(h))return aviso(revisa(h));
+ if(!e)db.emps.push(e={id});
+ e.nombre=n;if(p)e.pin=await sha(id+':'+p);if(propio)e.horario=h;else delete e.horario;
+ if(guarda())aviso('✅ Empleado guardado');limpia();listas();pinta()};
+function lista(){$('elista').innerHTML=db.emps.map((e,i)=>`<div class="row"><b>${esc(e.id+' · '+e.nombre)}</b>${e.baja?' (baja)':''}<br><span class="m">${e.horario?'Horario propio':'Horario general'}${e.cred?' · biometría activa':''}</span>
+ <button class="s" data-a="editar" data-i="${i}">Editar</button><button class="s" data-a="baja" data-i="${i}">${e.baja?'Reactivar':'Dar de baja'}</button>${e.cred?`<button class="s" data-a="bio" data-i="${i}">Quitar biometría</button>`:''}</div>`).join('')}
+$('elista').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const e=db.emps[b.dataset.i],a=b.dataset.a;
+ if(a==='editar'){limpia();editando=e.id;$('enum').value=e.id;$('enum').readOnly=true;$('enom').value=e.nombre;HORAS.forEach(k=>$('e_'+k).value=e.horario?.[k]||'');$('etit').textContent='Editando a '+e.nombre;$('etit').scrollIntoView();return}
+ if(a==='baja')e.baja=!e.baja;else delete e.cred;
+ guarda();limpia();listas();pinta();aviso('✅ Cambio guardado')};
+
+function listas(){const ant=$('emp').value,op=l=>l.map(e=>`<option value="${esc(e.id)}">${esc(e.id+' · '+e.nombre)}</option>`).join('');
+ $('emp').innerHTML=op(db.emps.filter(e=>!e.baja));$('iemp').innerHTML=op(db.emps);
+ if(db.emps.some(e=>e.id===ant&&!e.baja))$('emp').value=ant}
+const gurl=(a,b)=>'https://www.google.com/maps/search/?api=1&query='+Number(a)+','+Number(b);
+const marco=(a,b)=>`<iframe loading="lazy" title="Mapa" src="https://maps.google.com/maps?q=${Number(a)},${Number(b)}&z=17&output=embed"></iframe><a target="_blank" rel="noopener" href="${gurl(a,b)}">Abrir en Google Maps</a>`;
+function coords(t){try{t=decodeURIComponent(t)}catch(e){}const n='(-?\\d{1,3}\\.\\d+)';
+ for(const x of ['!3d'+n+'!4d'+n,'[?&](?:q|query)='+n+',\\s*'+n,'@'+n+','+n,'^\\s*'+n+'\\s*,\\s*'+n+'\\s*$']){const m=t.match(new RegExp(x));if(m&&Math.abs(m[1])<=90&&Math.abs(m[2])<=180)return[+m[1],+m[2]]}return null}
+$('glink').onchange=()=>{const p=coords($('glink').value);if(!p)return aviso('No encontré coordenadas. Los enlaces cortos no sirven: ábrelo y copia las coordenadas.');fija(...p)};
+$('vermapa').onclick=async()=>{try{const p=await gps(),c=db.cfg;$('mapa').innerHTML=marco(p.latitude,p.longitude)+`<p class="m">Precisión ±${Math.round(p.accuracy)} m${c.lat===null?'':' · a '+Math.round(metros(c.lat,c.lon,p.latitude,p.longitude))+' m del centro (máximo '+c.radio+' m)'}</p>`}catch(e){$('mapa').textContent=e.message}};
+
+function microsip(){const l=semana(),f=new Date(l);f.setDate(f.getDate()+6);
+ return db.marcas.filter(m=>m.jornada>=dia(l)&&m.jornada<=dia(f)).map(m=>{const d=new Date(m.ts),[y,mm,dd]=dia(d).split('-');
+  return[String(m.emp).replace(/[,|;\r\n]/g,''),dd+'/'+mm+'/'+y,String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),{entrada:'ENTRADA',sal_comida:'SALIDACOMIDA',reg_comida:'ENTRADACOMIDA',salida:'SALIDA'}[m.tipo]].join(',')}).join('\r\n')}
+function archivo(nombre,texto){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:'text/plain'}));a.download=nombre;a.click()}
+$('micro').onclick=()=>{const t=microsip();t?archivo('microsip_asistencia_'+dia(semana())+'.txt',t):aviso('Sin marcajes en esa semana')};
+
+function combina(d){let n=0;
+ (d.marcas||[]).forEach(m=>{if(m.hash&&!db.marcas.some(x=>x.hash===m.hash)){db.marcas.push(m);n++}});
+ (d.incs||[]).forEach(i=>{if(i.id&&!db.incs.some(x=>x.id===i.id)){db.incs.push(i);n++}});
+ db.marcas.sort((a,b)=>a.ts.localeCompare(b.ts));
+ if(d.emps)db.emps=d.emps.map(e=>({...e,cred:db.emps.find(x=>x.id===e.id)?.cred}));
+ if(d.cfg)db.cfg={...db.cfg,...d.cfg};if(d.sup)db.sup=d.sup;
+ if(d.nube)db.nube=d.nube;return n}
+const config=()=>({cfg:db.cfg,emps:db.emps.map(({cred,...e})=>e),sup:db.sup,nube:db.nube});
+$('resp').onclick=()=>archivo('respaldo_'+dia(Date.now())+'.json',JSON.stringify({...config(),marcas:db.marcas,incs:db.incs}));
+$('conf').onclick=()=>archivo('configuracion_checador.json',JSON.stringify(config()));
+$('imp').onchange=async()=>{try{const d=JSON.parse(await $('imp').files[0].text());if(!d.cfg&&!d.marcas)throw 0;const n=combina(d);guarda();listas();llena();pinta();aviso('Cargado. Registros nuevos: '+n)}catch(e){aviso('Archivo no válido')}$('imp').value=''};
+
+const llama=async cuerpo=>{const r=await fetch(db.nube.url,{method:'POST',body:JSON.stringify(cuerpo)}),j=await r.json();if(!j.ok)throw Error(j.error||'Error del servidor');return j};
+let enviando=false;
+async function sincroniza(){if(enviando||!/^https:/.test(db.nube?.url||''))return;enviando=true;
+ try{const pend=[...db.marcas.filter(m=>!m.env).map(m=>[m,'marca',m.hash]),...db.incs.filter(i=>!i.env).map(i=>[i,'inc',i.id])];
+  for(let k=0;k<pend.length;k+=20){const lote=pend.slice(k,k+20);
+   await llama({accion:'guardar',clave:db.nube.clave,registros:lote.map(([o,clase,id])=>{const{env,...dato}=o;return{id,clase,empleado:o.emp,fecha:o.jornada||o.fecha,dato}})});
+   lote.forEach(([o])=>o.env=true);guarda()}
+  $('smsg').textContent='✅ Sincronizado '+hora(Date.now())}
+ catch(e){$('smsg').textContent='⛔ Pendiente de enviar: '+e.message}
+ enviando=false}
+$('gnube').onclick=()=>{db.nube={url:$('nube').value.trim(),clave:$('clave').value.trim()};guarda();sincroniza()};
+$('traer').onclick=async()=>{try{const j=await llama({accion:'leer',clave:$('akey').value});
+ const d={marcas:[],incs:[]};j.registros.forEach(x=>d[x.clase==='marca'?'marcas':'incs'].push({...x.dato,env:true}));
+ const n=combina(d);guarda();pinta();$('akey').value='';$('smsg').textContent='✅ Registros nuevos: '+n}catch(e){$('smsg').textContent='⛔ '+e.message}};
+addEventListener('online',sincroniza);
+
+function pinta(){const id=$('emp').value,st=estado(id);
+ lista();
+ $('consent').checked=!!empl()?.consent;$('falta').textContent=db.cfg.lat===null?'⚠️ Falta el centro de trabajo: en Ajustes toca "Usar mi ubicación actual". Sin eso no se puede registrar.':'';
+ if(!empl()){$('marcar').disabled=true;return}
+ const h=cfgDe(empl());$('horario').textContent=`Horario: entrada ${h.hent} · comida ${h.hscom} a ${h.hrcom} · salida ${h.hsal}`;
+ $('sig').textContent=st.sig?'Siguiente: '+st.sig[1]:'Jornada cerrada';$('marcar').disabled=!st.sig;$('sincom').hidden=st.sig?.[0]!=='sal_comida';
+ $('hoy').innerHTML=db.marcas.filter(m=>m.emp===id&&m.jornada===st.jornada).map(m=>`<div class="row">${PASOS.find(p=>p[0]===m.tipo)[1]} · ${hora(m.ts)} · ${esc(m.dist)} m · <a target="_blank" rel="noopener" href="${gurl(m.lat,m.lon)}">mapa</a></div>`).join('')||'<div class="m">Sin marcajes</div>';
+ const nom=i=>esc(db.emps.find(e=>e.id===i)?.nombre||i);
+ $('ilist').innerHTML=db.incs.slice().reverse().slice(0,50).map(i=>`<div class="row"><span class="dot ${esc(i.color)}"></span><b>${esc(i.tipo)}</b> · ${nom(i.emp)}<br><span class="m">${esc(i.fecha)} ${esc(i.nota)}</span></div>`).join('')||'<p class="m">Sin incidencias</p>';
+ $('resumen').innerHTML=prenomina().map(p=>`<div class="row"><b><span class="dot ${p._r.alertas.some(a=>a[1]==='R')?'R':p._r.alertas.length?'A':'V'}"></span>${esc(p.nombre)}</b><br>${p.horas_trabajadas} h · ordinarias ${p.ordinarias}/${p._r.maxOrd} · dobles ${p.extra_dobles}/${p._r.maxEx} · triples ${p.extra_triples}/4${p._r.alertas.map(a=>`<br><span class="m"><span class="dot ${a[1]}"></span>${a[0]}: ${a[2]}</span>`).join('')}</div>`).join('')}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');if(b.dataset.t!=='adm'){$('panel').hidden=true;$('lock').hidden=false}pinta()});
+$('metodo').onchange=()=>$('lfoto').hidden=$('metodo').value!=='foto';
+$('emp').onchange=()=>{$('pin').value='';$('msg').textContent='';pinta()};$('sem').onchange=pinta;
+(async()=>{
+ const fallas=[];if(!isSecureContext||location.protocol==='file:')fallas.push('La app no está abierta desde https: la huella no funcionará.');if(self!==top)fallas.push('Está dentro de una vista previa: ábrela directo en Chrome o Safari.');
+ if(fallas.length){$('diag').hidden=false;$('diag').textContent='⚠️ '+fallas.join(' ')}
+ if(!db){db={sup:await sha('sup:9999'),emps:[{id:'001',nombre:'Empleado demo',pin:await sha('001:1234')}],marcas:[],incs:[],cfg:{lat:null,lon:null,radio:100,prec:100,hent:'09:00',hsal:'18:00',jornada:8,tol:10,grave:30,comida:60,computa:false,url:''}};guarda()}
+ Object.keys(TIPOS).forEach(t=>$('itipo').add(new Option(t,t)));
+ $('sem').value=$('ifecha').value=dia(Date.now());db.incs.forEach(i=>i.id??=crypto.randomUUID());guarda();listas();pinta();sincroniza();
+ setInterval(()=>$('reloj').textContent=new Date().toLocaleTimeString('es-MX'),500)})();
+</script>
+</body>
+</html>
